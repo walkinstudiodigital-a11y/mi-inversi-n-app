@@ -22,9 +22,9 @@ async function setPin(pin){const salt=random(16);localStorage.setItem(SALT,b64(s
 async function checkPin(pin){const salt=localStorage.getItem(SALT),stored=localStorage.getItem(KEY);return !!salt&&!!stored&&await hashPin(pin,un64(salt))===stored}
 function locked(){$('app-lock').classList.remove('unlocked');$('lock-pin').value='';$('lock-greeting').textContent='Hola, '+(localStorage.getItem('mi-profile-name')||'Andrés');const setup=!localStorage.getItem(KEY);$('lock-instruction').textContent=setup?'Crea un PIN de cuatro cifras para proteger tu cartera':'Introduce tu PIN para continuar';$('unlock-pin').textContent=setup?'Crear PIN':'Desbloquear';$('lock-error').textContent='';}
 function unlock(){$('app-lock').classList.add('unlocked');$('lock-pin').value='';}
-$('unlock-pin').onclick=async()=>{const p=$('lock-pin').value;if(!/^\\d{4}$/.test(p)){$('lock-error').textContent='Introduce cuatro cifras.';return}if(!localStorage.getItem(KEY)){await setPin(p);unlock();return}if(await checkPin(p)){unlock()}else{$('lock-error').textContent='PIN incorrecto. Inténtalo de nuevo.';$('lock-pin').value=''}};
+$('unlock-pin').onclick=async()=>{const p=$('lock-pin').value;if(!/^\d{4}$/.test(p)){$('lock-error').textContent='Introduce cuatro cifras.';return}if(!localStorage.getItem(KEY)){await setPin(p);unlock();return}if(await checkPin(p)){unlock()}else{$('lock-error').textContent='PIN incorrecto. Inténtalo de nuevo.';$('lock-pin').value=''}};
 $('lock-pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock-pin').click()});
-$('pin-save').onclick=async()=>{const p=$('pin-new').value;if(!/^\\d{4}$/.test(p)){alert('El PIN debe tener exactamente cuatro cifras.');return}if(localStorage.getItem(KEY)&&!await checkPin(prompt('Introduce tu PIN actual para cambiarlo')||'')){alert('El PIN actual no es correcto.');return}await setPin(p);$('pin-new').value='';alert('PIN guardado.');};
+$('pin-save').onclick=async()=>{const p=$('pin-new').value;if(!/^\d{4}$/.test(p)){alert('El PIN debe tener exactamente cuatro cifras.');return}if(localStorage.getItem(KEY)&&!await checkPin(prompt('Introduce tu PIN actual para cambiarlo')||'')){alert('El PIN actual no es correcto.');return}await setPin(p);$('pin-new').value='';alert('PIN guardado.');};
 locked();
 localStorage.removeItem('mi-lock-face-v1');
 })();</script></body></html>
