@@ -58,3 +58,7 @@ main{padding:24px 18px 24px}
 .trade-submit{height:44px;font-size:13px}
 .icon-back{width:30px;height:30px;font-size:20px;margin-bottom:14px}
 @media(min-width:700px){.chart-wrap svg{height:210px}.asset-chart{height:220px}}
+
+/* Bring the asset detail content closer to the top navigation */
+#page-detail{margin-top:-10px}
+#page-detail .asset-detail-head{margin-top:2px}
