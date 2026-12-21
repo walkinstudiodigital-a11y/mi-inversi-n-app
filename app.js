@@ -5,7 +5,8 @@ const lots=[{date:'2025-06-23',amount:9000,ticker:'VUAA'},{date:'2025-06-23',amo
 const names={VUAA:'Vanguard S&P 500',AAPL:'Apple',NVDA:'NVIDIA',TSLA:'Tesla'};
 const nearest=(arr,date)=>{for(let i=arr.length-1;i>=0;i--)if(arr[i].date<=date)return arr[i];return null};
 function loadSeries(data){
- const sets=Object.values(data.assets).map(a=>new Set(a.prices.map(p=>p.date)));\n const dates=[...sets[0]].filter(d=>sets.every(s=>s.has(d))&&data.fx[d]).sort().filter(d=>d>='2025-06-23');
+ const sets=Object.values(data.assets).map(a=>new Set(a.prices.map(p=>p.date)));
+ const dates=[...sets[0]].filter(d=>sets.every(s=>s.has(d))&&data.fx[d]).sort().filter(d=>d>='2025-06-23');
  const shares={VUAA:0,AAPL:0,NVDA:0,TSLA:0},divCash={VUAA:0,AAPL:0,NVDA:0,TSLA:0};
  const bought=new Set(), divs=Object.fromEntries(Object.keys(shares).map(k=>[k,data.assets[k].dividends||[]]));
  const fxAt=d=>{const x=nearest(Object.entries(data.fx).map(([date,v])=>({date,...v})),d);return x?.USD||1};
@@ -43,7 +44,10 @@ function drawChart(points){
 }
 function render(data){
  const {history,shares,divCash}=loadSeries(data);if(!history.length)throw Error('No hay histórico disponible');
- const last=history.at(-1),prev=history.at(-2)||last,invested=18000,profit=last.total-invested,day=last.total-prev.total;\n const flows=[{date:'2025-06-22',value:-15000},{date:'2026-01-12',value:-3000},{date:last.date,value:last.total}];\n const dayCount=(a,b)=>(new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/86400000;\n let lo=-0.99,hi=5;for(let i=0;i<120;i++){const rate=(lo+hi)/2;const npv=flows.reduce((s,f)=>s+f.value/Math.pow(1+rate,dayCount(flows[0].date,f.date)/365),0);if(npv>0)lo=rate;else hi=rate;}const annualized=(lo+hi)/2;
+ const last=history.at(-1),prev=history.at(-2)||last,invested=18000,profit=last.total-invested,day=last.total-prev.total;
+ const flows=[{date:'2025-06-22',value:-15000},{date:'2026-01-12',value:-3000},{date:last.date,value:last.total}];
+ const dayCount=(a,b)=>(new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/86400000;
+ let lo=-0.99,hi=5;for(let i=0;i<120;i++){const rate=(lo+hi)/2;const npv=flows.reduce((s,f)=>s+f.value/Math.pow(1+rate,dayCount(flows[0].date,f.date)/365),0);if(npv>0)lo=rate;else hi=rate;}const annualized=(lo+hi)/2;
  const put=(id,value)=>document.querySelectorAll('[id=\"'+id+'\"]').forEach(el=>el.textContent=value);
  put('balance',fmt(last.total));put('capital-label','Capital aportado · '+fmt(invested));
  put('profit-value',(profit>=0?'+':'')+fmt(profit));put('profit-percent',pct(profit/invested)+' rentabilidad acumulada');put('annualized-return',pct(annualized)+' anualizada');
@@ -57,7 +61,8 @@ function render(data){
    put('value-'+t,fmt(v));put('gain-'+t,(v-invest>=0?'+':'')+fmt(v-invest));put('pct-'+t,pct((v-invest)/invest));
    put('shares-'+t,new Intl.NumberFormat('es-ES',{maximumFractionDigits:6}).format(shares[t])+' títulos');
  }
- drawChart(history);\n const list=document.getElementById('purchases-list');if(list){list.innerHTML=lots.map(l=>{const p=pricesAt(l.ticker,l.date),fx=l.ticker==='VUAA'?1:fxAt(l.date),qty=l.amount*fx/p.close;return '<div class=\"asset\"><span class=\"ticker\">↗</span><div class=\"assetname\"><b>Compra '+names[l.ticker]+'</b><small>'+new Date(l.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+' · '+p.close.toFixed(2)+' '+(l.ticker==='VUAA'?'EUR':'USD')+'</small><small>'+new Intl.NumberFormat('es-ES',{maximumFractionDigits:6}).format(qty)+' títulos</small></div><div class=\"value\"><b>'+fmt(l.amount)+'</b><small>Invertido</small></div></div>';}).join('');}
+ drawChart(history);
+ const list=document.getElementById('purchases-list');if(list){list.innerHTML=lots.map(l=>{const p=pricesAt(l.ticker,l.date),fx=l.ticker==='VUAA'?1:fxAt(l.date),qty=l.amount*fx/p.close;return '<div class=\"asset\"><span class=\"ticker\">↗</span><div class=\"assetname\"><b>Compra '+names[l.ticker]+'</b><small>'+new Date(l.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+' · '+p.close.toFixed(2)+' '+(l.ticker==='VUAA'?'EUR':'USD')+'</small><small>'+new Intl.NumberFormat('es-ES',{maximumFractionDigits:6}).format(qty)+' títulos</small></div><div class=\"value\"><b>'+fmt(l.amount)+'</b><small>Invertido</small></div></div>';}).join('');}
  const activity=document.getElementById('market-status');if(activity)activity.textContent='Datos históricos cargados · '+history.length+' sesiones';
  window.portfolioHistory=history;
 }
