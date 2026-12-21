@@ -44,7 +44,7 @@ function drawChart(points){
 function render(data){
  const {history,shares,divCash}=loadSeries(data);if(!history.length)throw Error('No hay histórico disponible');
  const last=history.at(-1),prev=history.at(-2)||last,invested=18000,profit=last.total-invested,day=last.total-prev.total;
- const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
+ const put=(id,value)=>document.querySelectorAll('[id=\"'+id+'\"]').forEach(el=>el.textContent=value);
  put('balance',fmt(last.total));put('capital-label','Capital aportado · '+fmt(invested));
  put('profit-value',(profit>=0?'+':'')+fmt(profit));put('profit-percent',pct(profit/invested));
  put('day-change',(day>=0?'+':'')+fmt(day)+' hoy');
