@@ -10,15 +10,9 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./apple-touch-icon-v38.png",
+      "src": "./apple-touch-icon-exacto-v39.png",
       "sizes": "180x180",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
