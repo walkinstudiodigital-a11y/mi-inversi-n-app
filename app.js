@@ -1,69 +1,17 @@
-const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
-const PCT=new Intl.NumberFormat('es-ES',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
-const fmt=n=>EUR.format(n), pct=n=>PCT.format(n);
+const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}),PCT=new Intl.NumberFormat('es-ES',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2}),fmt=n=>EUR.format(n),pct=n=>PCT.format(n);
 const lots=[{date:'2025-06-23',amount:9000,ticker:'VUAA'},{date:'2025-06-23',amount:2500,ticker:'AAPL'},{date:'2025-06-23',amount:2000,ticker:'NVDA'},{date:'2025-06-23',amount:1500,ticker:'TSLA'},{date:'2026-01-12',amount:1800,ticker:'VUAA'},{date:'2026-01-12',amount:500,ticker:'AAPL'},{date:'2026-01-12',amount:400,ticker:'NVDA'},{date:'2026-01-12',amount:300,ticker:'TSLA'}];
-const names={VUAA:'Vanguard S&P 500',AAPL:'Apple',NVDA:'NVIDIA',TSLA:'Tesla'};
-const nearest=(arr,date)=>{for(let i=arr.length-1;i>=0;i--)if(arr[i].date<=date)return arr[i];return null};
-function loadSeries(data){
- const sets=Object.values(data.assets).map(a=>new Set(a.prices.map(p=>p.date)));
- const dates=[...sets[0]].filter(d=>sets.every(s=>s.has(d))&&data.fx[d]).sort().filter(d=>d>='2025-06-23');
- const shares={VUAA:0,AAPL:0,NVDA:0,TSLA:0},divCash={VUAA:0,AAPL:0,NVDA:0,TSLA:0};
- const bought=new Set(), divs=Object.fromEntries(Object.keys(shares).map(k=>[k,data.assets[k].dividends||[]]));
- const fxAt=d=>{const x=nearest(Object.entries(data.fx).map(([date,v])=>({date,...v})),d);return x?.USD||1};
- const pricesAt=(ticker,d)=>nearest(data.assets[ticker].prices,d);
- const history=[];
- for(const date of dates){
-   for(const lot of lots.filter(x=>x.date===date&&!bought.has(x.ticker+'-'+x.date))){
-     const p=pricesAt(lot.ticker,date);if(!p)continue;
-     const fx=lot.ticker==='VUAA'?1:fxAt(date);
-     shares[lot.ticker]+=lot.amount*fx/p.close;
-     bought.add(lot.ticker+'-'+date);
-   }
-   for(const t of Object.keys(shares)){
-     for(const dv of divs[t].filter(x=>x.date===date)){
-       // Yahoo historical prices are split-adjusted; share quantities therefore remain in current-share units.
-       divCash[t]+=shares[t]*dv.amount/(t==='VUAA'?1:fxAt(date));
-     }
-   }
-   let total=0,positions={};
-   for(const t of Object.keys(shares)){
-     const p=pricesAt(t,date);if(!p)continue;
-     const value=shares[t]*p.close/(t==='VUAA'?1:fxAt(date))+divCash[t];
-     positions[t]=value;total+=value;
-   }
-   if(total>0)history.push({date,total,positions});
- }
- return {history,shares,divCash};
-}
-function drawChart(points){
- const svg=document.querySelector('#performance-chart');if(!svg||!points.length)return;
- const W=340,H=142,vals=points.map(x=>x.total),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
- const coords=vals.map((v,i)=>[i/(Math.max(1,vals.length-1))*W,H-8-(v-min)/span*(H-20)]);
- const path=coords.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ');
- svg.innerHTML='<defs><linearGradient id="portfolio-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#159b68" stop-opacity=".2"/><stop offset="1" stop-color="#159b68" stop-opacity="0"/></linearGradient></defs><path d="'+path+' L'+W+' '+H+' L0 '+H+'Z" fill="url(#portfolio-fill)"/><path d="'+path+'" fill="none" stroke="#159b68" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
-}
-function render(data){
- const {history,shares,divCash}=loadSeries(data);if(!history.length)throw Error('No hay histórico disponible');
- const last=history.at(-1),prev=history.at(-2)||last,invested=18000,profit=last.total-invested,day=last.total-prev.total;
- const flows=[{date:'2025-06-22',value:-15000},{date:'2026-01-12',value:-3000},{date:last.date,value:last.total}];
- const dayCount=(a,b)=>(new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/86400000;
- let lo=-0.99,hi=5;for(let i=0;i<120;i++){const rate=(lo+hi)/2;const npv=flows.reduce((s,f)=>s+f.value/Math.pow(1+rate,dayCount(flows[0].date,f.date)/365),0);if(npv>0)lo=rate;else hi=rate;}const annualized=(lo+hi)/2;
- const put=(id,value)=>document.querySelectorAll('[id=\"'+id+'\"]').forEach(el=>el.textContent=value);
- put('balance',fmt(last.total));put('capital-label','Capital aportado · '+fmt(invested));
- put('profit-value',(profit>=0?'+':'')+fmt(profit));const indicator=document.getElementById('profit-percent');if(indicator){indicator.textContent=(profit>=0?'↑ ':'↓ ')+pct(Math.abs(profit/invested));indicator.classList.toggle('positive',profit>=0);indicator.classList.toggle('negative',profit<0);}put('annualized-return',pct(annualized)+' anualizada');
- put('day-change',(day>=0?'+':'')+fmt(day)+' hoy');
- put('data-updated','Datos actualizados · '+new Date(data.updatedAt).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}));
- put('portfolio-total',fmt(last.total));put('portfolio-profit',(profit>=0?'+':'')+fmt(profit));
- const dateLabel=new Date(last.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});put('last-date','Último cierre · '+dateLabel);
- const map={VUAA:'VUAA',AAPL:'AAPL',NVDA:'NVDA',TSLA:'TSLA'};
- for(const t of Object.keys(map)){
-   const v=last.positions[t]||0,invest=lots.filter(x=>x.ticker===t).reduce((s,x)=>s+x.amount,0);
-   put('value-'+t,fmt(v));put('gain-'+t,(v-invest>=0?'+':'')+fmt(v-invest));put('pct-'+t,pct((v-invest)/invest));
-   put('shares-'+t,new Intl.NumberFormat('es-ES',{maximumFractionDigits:6}).format(shares[t])+' títulos');
- }
- drawChart(history);
- const list=document.getElementById('purchases-list');if(list){list.innerHTML=lots.map(l=>{const p=pricesAt(l.ticker,l.date),fx=l.ticker==='VUAA'?1:fxAt(l.date),qty=l.amount*fx/p.close;return '<div class=\"asset\"><span class=\"ticker\">↗</span><div class=\"assetname\"><b>Compra '+names[l.ticker]+'</b><small>'+new Date(l.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+' · '+p.close.toFixed(2)+' '+(l.ticker==='VUAA'?'EUR':'USD')+'</small><small>'+new Intl.NumberFormat('es-ES',{maximumFractionDigits:6}).format(qty)+' títulos</small></div><div class=\"value\"><b>'+fmt(l.amount)+'</b><small>Invertido</small></div></div>';}).join('');}
- const activity=document.getElementById('market-status');if(activity)activity.textContent='Datos históricos cargados · '+history.length+' sesiones';
- window.portfolioHistory=history;
-}
-fetch('./data/market-data.json?'+Date.now()).then(r=>{if(!r.ok)throw Error('No se pudo cargar el histórico');return r.json()}).then(render).catch(err=>{console.error(err);const e=document.getElementById('market-status');if(e)e.textContent='Datos de mercado temporalmente no disponibles'});
+const catalog=[['AAPL','Apple','apple.com'],['NVDA','NVIDIA','nvidia.com'],['TSLA','Tesla','tesla.com'],['MSFT','Microsoft','microsoft.com'],['AMZN','Amazon','amazon.com'],['GOOGL','Alphabet','google.com'],['META','Meta','meta.com'],['AVGO','Broadcom','broadcom.com'],['AMD','AMD','amd.com'],['NFLX','Netflix','netflix.com'],['ORCL','Oracle','oracle.com'],['COST','Costco','costco.com'],['WMT','Walmart','walmart.com'],['JPM','JPMorgan Chase','jpmorganchase.com'],['V','Visa','visa.com'],['MA','Mastercard','mastercard.com'],['LLY','Eli Lilly','lilly.com'],['NVO','Novo Nordisk','novonordisk.com'],['CRM','Salesforce','salesforce.com'],['ADBE','Adobe','adobe.com'],['INTC','Intel','intel.com'],['QCOM','Qualcomm','qualcomm.com'],['DIS','Disney','thewaltdisneycompany.com'],['UBER','Uber','uber.com'],['SPOT','Spotify','spotify.com'],['KO','Coca-Cola','coca-colacompany.com'],['PEP','PepsiCo','pepsico.com'],['BABA','Alibaba','alibabagroup.com'],['SONY','Sony','sony.com'],['SAP','SAP','sap.com'],['VUAA','Vanguard S&P 500','vanguard.com']];
+const info={VUAA:['Vanguard S&P 500','vanguard.com','ETF'],AAPL:['Apple','apple.com','Acción'],NVDA:['NVIDIA','nvidia.com','Acción'],TSLA:['Tesla','tesla.com','Acción']};let data=null,history=[],shares={},cashByAsset={},range='MAX';
+const logo=(t,n,d)=>'<img class="company-logo" src="https://logo.clearbit.com/'+d+'" alt="'+n+'" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'logo-fallback\',textContent:\''+t.slice(0,2)+'\'}))">';
+const row=(t,n,d,sub,val,ch)=>'<div class="asset-row" data-ticker="'+t+'">'+logo(t,n,d)+'<div class="asset-meta"><b>'+n+'</b><small>'+t+' · '+sub+'</small></div><div class="asset-value"><b>'+(val||'')+'</b><small class="'+(ch>=0?'positive':'negative')+'">'+(ch===null?'':(ch>=0?'▲ ':'▼ ')+pct(Math.abs(ch)))+'</small></div></div>';
+function nearest(a,d){for(let i=a.length-1;i>=0;i--)if(a[i].date<=d)return a[i];return null}
+function calc(d){const keys=Object.keys(d.assets),sets=keys.map(k=>new Set(d.assets[k].prices.map(p=>p.date))),dates=[...sets[0]].filter(x=>sets.every(s=>s.has(x))&&d.fx[x]&&x>='2025-06-23').sort(),fxs=Object.entries(d.fx).map(([date,v])=>({date,...v}));shares={VUAA:0,AAPL:0,NVDA:0,TSLA:0};cashByAsset={VUAA:0,AAPL:0,NVDA:0,TSLA:0};const bought=new Set(),out=[];for(const date of dates){for(const l of lots.filter(x=>x.date===date&&!bought.has(x.ticker+x.date))){const p=nearest(d.assets[l.ticker].prices,date);if(p){shares[l.ticker]+=l.amount*(l.ticker==='VUAA'?1:nearest(fxs,date).USD)/p.close;bought.add(l.ticker+x.date)}}for(const t of Object.keys(shares))for(const dv of (d.assets[t].dividends||[]).filter(x=>x.date===date))cashByAsset[t]+=shares[t]*dv.amount/(t==='VUAA'?1:nearest(fxs,date).USD);let invested=0,pos={};for(const t of Object.keys(shares)){const p=nearest(d.assets[t].prices,date);pos[t]=shares[t]*p.close/(t==='VUAA'?1:nearest(fxs,date).USD);invested+=pos[t]}const cash=Object.values(cashByAsset).reduce((a,b)=>a+b,0);out.push({date,total:invested+cash,positions:pos,cash})}return out}
+function subset(r){const n=history.length,days={'1D':1,'1S':5,'1M':22,'1A':252,'MAX':n}[r]||n;return history.slice(Math.max(0,n-days))}
+function chart(points){const s=document.getElementById('performance-chart');if(!points.length)return;const W=360,H=170,v=points.map(p=>p.total),mn=Math.min(...v),mx=Math.max(...v),span=mx-mn||1,coords=v.map((x,i)=>[i/(Math.max(1,v.length-1))*W,H-10-(x-mn)/span*(H-20)]),path=coords.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');s.innerHTML='<path d="'+path+'" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'}
+function renderRange(r){range=r;document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('selected',b.dataset.range===r));const p=subset(r),last=history.at(-1),first=p[0]||last,change=first?(last.total-first.total)/first.total:0;document.getElementById('balance').textContent=fmt(last.total);const e=document.getElementById('profit-percent');e.textContent=(change>=0?'▲ ':'▼ ')+pct(Math.abs(change));e.className='return-indicator '+(change>=0?'positive':'negative');chart(p);document.getElementById('range-start').textContent=first.date;document.getElementById('range-end').textContent=last.date}
+function render(){const last=history.at(-1);renderRange('MAX');document.getElementById('holdings-list').innerHTML=Object.entries(info).map(([t,[n,d,type]])=>{const inv=lots.filter(x=>x.ticker===t).reduce((s,x)=>s+x.amount,0),v=last.positions[t];return row(t,n,d,type,fmt(v),v/inv-1)}).join('');transactions()}
+function transactions(){const tx=[['2025-06-22','Aportación inicial','IN','',15000],['2025-06-23','Compra Vanguard S&P 500','VUAA','vanguard.com',-9000],['2025-06-23','Compra Apple','AAPL','apple.com',-2500],['2025-06-23','Compra NVIDIA','NVDA','nvidia.com',-2000],['2025-06-23','Compra Tesla','TSLA','tesla.com',-1500],['2026-01-12','Aportación adicional','IN','',3000],['2026-01-12','Compra Vanguard S&P 500','VUAA','vanguard.com',-1800],['2026-01-12','Compra Apple','AAPL','apple.com',-500],['2026-01-12','Compra NVIDIA','NVDA','nvidia.com',-400],['2026-01-12','Compra Tesla','TSLA','tesla.com',-300]];document.getElementById('cash-balance').textContent=fmt(history.at(-1).cash);document.getElementById('transaction-count').textContent=tx.length+' movimientos';const html=tx.map(x=>'<div class="transaction-row">'+(x[3]?logo(x[2],x[1],x[3]):'<span class="logo-fallback">€</span>')+'<div class="transaction-copy"><b>'+x[1]+'</b><small>'+new Date(x[0]+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+'</small></div><div class="transaction-amount '+(x[4]>0?'in':'')+'">'+(x[4]>0?'+':'')+fmt(x[4])+'</div></div>').join('');document.getElementById('transactions-list').innerHTML=html;document.getElementById('transfer-transactions').innerHTML=html}
+function catalogList(arr,target){target.innerHTML=arr.map(x=>row(x[0],x[1],x[2],'Acción / ETF','',null)).join('')||'<div class="empty-state">No se han encontrado resultados en el catálogo disponible.</div>';target.querySelectorAll('[data-ticker]').forEach(el=>el.onclick=()=>detail(el.dataset.ticker))}
+function discover(){catalogList(catalog.slice(0,12),document.getElementById('popular-list'));catalogList(catalog,document.getElementById('all-stocks-list'));document.getElementById('market-search').oninput=e=>{const q=e.target.value.toLowerCase().trim(),home=document.getElementById('discover-home'),res=document.getElementById('search-results');home.hidden=!!q;res.hidden=!q;if(q)catalogList(catalog.filter(x=>x[0].toLowerCase().includes(q)||x[1].toLowerCase().includes(q)),res)}}
+function detail(t){const x=catalog.find(a=>a[0]===t)||[t,t,t.toLowerCase()+'.com'];document.getElementById('asset-detail').innerHTML=logo(x[0],x[1],x[2])+'<h1>'+x[1]+'</h1><p class="muted">'+x[0]+'</p><p class="empty-state">La ficha y el histórico de cotización se mostrarán cuando el proveedor tenga datos disponibles para este activo.</p>';window.showAppPage('detail')}
+document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>renderRange(b.dataset.range));fetch('./data/market-data.json?'+Date.now()).then(r=>r.json()).then(d=>{data=d;history=calc(d);render()}).catch(console.error);discover();
