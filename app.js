@@ -50,7 +50,7 @@ function render(data){
  let lo=-0.99,hi=5;for(let i=0;i<120;i++){const rate=(lo+hi)/2;const npv=flows.reduce((s,f)=>s+f.value/Math.pow(1+rate,dayCount(flows[0].date,f.date)/365),0);if(npv>0)lo=rate;else hi=rate;}const annualized=(lo+hi)/2;
  const put=(id,value)=>document.querySelectorAll('[id=\"'+id+'\"]').forEach(el=>el.textContent=value);
  put('balance',fmt(last.total));put('capital-label','Capital aportado · '+fmt(invested));
- put('profit-value',(profit>=0?'+':'')+fmt(profit));put('profit-percent',pct(profit/invested)+' rentabilidad acumulada');put('annualized-return',pct(annualized)+' anualizada');
+ put('profit-value',(profit>=0?'+':'')+fmt(profit));const indicator=document.getElementById('profit-percent');if(indicator){indicator.textContent=(profit>=0?'↑ ':'↓ ')+pct(Math.abs(profit/invested));indicator.classList.toggle('positive',profit>=0);indicator.classList.toggle('negative',profit<0);}put('annualized-return',pct(annualized)+' anualizada');
  put('day-change',(day>=0?'+':'')+fmt(day)+' hoy');
  put('data-updated','Datos actualizados · '+new Date(data.updatedAt).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}));
  put('portfolio-total',fmt(last.total));put('portfolio-profit',(profit>=0?'+':'')+fmt(profit));
