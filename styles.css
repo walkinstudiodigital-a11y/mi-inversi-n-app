@@ -22,3 +22,5 @@ input{width:100%;padding:15px;border:1px solid #e6e8e5;border-radius:13px;font-s
 .bottom button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;display:block;transition:color .18s ease,transform .18s ease}\n.bottom button.active svg{transform:translateY(-1px)}
 .bottom button span{line-height:13px}.bottom button.active{color:#171918;font-weight:650}.bottom button.active svg{color:#171918}
 @media(min-width:700px){body{padding-bottom:0}header{padding:0 max(24px,calc((100vw - 900px)/2))}main{padding-top:45px}.bottom{max-width:680px;left:50%;transform:translateX(-50%);border:1px solid #eceeeb;border-radius:18px 18px 0 0}}
+
+.balance-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.balance-row .balance{min-width:0}.return-indicator{flex-shrink:0;font-size:14px;font-weight:650;white-space:nowrap;margin-top:8px}.return-indicator.positive{color:#159b68}.return-indicator.negative{color:#d64545}
