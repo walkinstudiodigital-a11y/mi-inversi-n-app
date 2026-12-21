@@ -10,3 +10,51 @@ body:has(#page-detail.active) .floating-actions{display:none}
 .asset-chart{height:250px;min-height:250px;background:#fff}
 .asset-chart svg{position:relative;z-index:2;display:block;overflow:visible}
 .asset-chart-dots{top:auto;bottom:12px;z-index:1;border-top:3px dotted #d5dce2}
+
+/* Compact mobile-first typography and controls */
+:root{font-size:84%}
+main{padding:24px 18px 24px}
+.topbar{height:70px;padding:10px 18px}
+.tab{font-size:17px}
+.avatar,.profile-avatar{width:34px;height:34px;font-size:18px}
+.balance,.cash-balance{font-size:27px;letter-spacing:-1px}
+.return-indicator{font-size:11px}
+.periods{margin:30px 0 20px;gap:6px}
+.periods button{font-size:12px;padding:6px 8px}
+.chart-wrap svg{height:160px}
+.discover-title{font-size:23px}
+.section-title h2{font-size:14px}
+.asset-meta b,.transaction-copy b{font-size:13px}
+.asset-meta small,.transaction-copy small{font-size:10px}
+.asset-value b,.transaction-amount{font-size:11px}
+.asset-row,.transaction-row{gap:10px;padding:11px 0}
+.logo-shell,.logo-shell .logo-fallback,.logo-shell .company-logo,.company-logo,.logo-fallback{width:30px;height:30px}
+.floating-button{height:46px;font-size:13px;padding:0 17px}
+.floating-button svg{width:22px;height:22px}
+.asset-detail-head{margin:6px 0 18px}
+.asset-detail-head .logo-shell,.asset-detail-head .company-logo,.asset-detail-head .logo-fallback{width:36px;height:36px}
+.asset-add{width:30px;height:30px;font-size:21px}
+.asset-company{font-size:14px;margin-bottom:6px}
+.asset-price-line strong{font-size:28px;letter-spacing:-1px}
+.asset-change{font-size:13px}
+.asset-periods{gap:6px;margin:30px 0 14px}
+.asset-periods button{font-size:13px;padding:8px 10px;border-radius:10px}
+.asset-chart{height:190px;min-height:190px;margin-bottom:6px}
+.asset-range{font-size:9px;margin-bottom:28px}
+.asset-info h3,.asset-key h3{font-size:16px;margin-bottom:15px}
+.asset-info p{font-size:14px;line-height:1.45;margin-bottom:36px}
+.asset-key{margin-bottom:96px}
+.asset-key>div{padding:10px 0}
+.asset-key>div span{font-size:12px}
+.asset-key>div b{font-size:13px}
+.asset-bottom-actions{width:calc(100% - 36px);gap:8px;bottom:calc(14px + env(safe-area-inset-bottom))}
+.asset-bottom-actions button{height:48px;border-radius:16px;font-size:14px;padding:0 15px}
+.asset-bottom-actions button span{font-size:20px}
+.action-card{padding:12px 0}
+.action-card h2{font-size:17px}
+.trade-summary{font-size:12px;padding:10px 0}
+.trade-field{font-size:11px}
+.trade-field input,.trade-field select{height:42px;font-size:14px}
+.trade-submit{height:44px;font-size:13px}
+.icon-back{width:30px;height:30px;font-size:20px;margin-bottom:14px}
+@media(min-width:700px){.chart-wrap svg{height:210px}.asset-chart{height:220px}}
