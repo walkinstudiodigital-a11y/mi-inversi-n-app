@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Mi inversión",
   "short_name": "Inversión",
   "start_url": "./",
@@ -9,7 +10,13 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./apple-touch-icon.png?v=33",
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
