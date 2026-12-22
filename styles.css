@@ -75,3 +75,10 @@ main{padding:24px 18px 24px}
 .lock-pin{width:148px;height:48px;margin:0 auto 14px;border:1px solid #e4e7eb;border-radius:13px;font-size:21px;letter-spacing:10px;padding-left:10px;background:#fafbfc;color:#111;}
 .lock-primary,.lock-secondary{height:44px;border-radius:13px;font-size:13px;margin-top:6px;}
 .lock-error{min-height:17px;font-size:11px!important;margin-top:8px!important;}
+
+.asset-bottom-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.asset-bottom-actions button{min-width:0}
+.asset-bottom-actions #detail-sell{background:#f0f1f3;color:#111}
+.asset-bottom-actions #detail-sell:disabled{opacity:.35}
+.trade-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.trade-presets button{border:1px solid #e6e8eb;background:#f7f8f9;border-radius:12px;padding:12px 4px;font-weight:650;color:#111}
