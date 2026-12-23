@@ -9,7 +9,24 @@ def get_json(url):
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def get_stooq_rows(symbol):
+
+# Twelve Data is the primary source for US-listed equities. The free Basic plan
+# allows 800 credits/day; one daily bar per symbol costs one credit.
+TD_SYMBOLS=[t for t in SYMBOLS if t not in ("VUAA","SAP")]
+def get_twelve_data_rows(api_key, symbols):
+    params=urllib.parse.urlencode({"symbol":",".join(symbols),"interval":"1day","start_date":"2025-06-20","order":"ASC","apikey":api_key})
+    url="https://api.twelvedata.com/time_series?"+params
+    payload=get_json(url)
+    result={}
+    if isinstance(payload,dict) and "values" in payload:
+        payload={payload.get("meta",{}).get("symbol",symbols[0]):payload}
+    for ticker in symbols:
+        item=payload.get(ticker) or payload.get(SYMBOLS[ticker]) or {}
+        if not isinstance(item,dict) or item.get("status")=="error" or "values" not in item:
+            raise RuntimeError(f"Twelve Data no devolvió datos para {ticker}: {item.get('message','respuesta vacía') if isinstance(item,dict) else 'respuesta inválida'}")
+        result[ticker]=[{"date":v["datetime"][:10],"close":float(v["close"]),"adjClose":float(v["close"])} for v in reversed(item["values"]) if v.get("close") not in (None,"")]
+    return result
+\ndef get_stooq_rows(symbol):
     stooq_symbol=symbol.lower()
     url=f"https://stooq.com/q/d/l/?s={urllib.parse.quote(stooq_symbol)}&d1=20250620&d2={datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}&i=d"
     req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0"})
@@ -52,6 +69,14 @@ for ticker,symbol in SYMBOLS.items():
 fxurl="https://api.frankfurter.app/2025-06-20.."+datetime.datetime.now(datetime.timezone.utc).date().isoformat()+"?from=EUR&to=USD"
 fx=get_json(fxurl)
 out["fx"]={d:{"USD":v["USD"]} for d,v in fx.get("rates",{}).items()}
+td_key=os.environ.get("TWELVE_DATA_API_KEY","").strip()
+if not td_key:
+    raise RuntimeError("Falta TWELVE_DATA_API_KEY en los secretos de GitHub Actions. No se publicarán cotizaciones potencialmente antiguas.")
+td_rows=get_twelve_data_rows(td_key,TD_SYMBOLS)
+for ticker,rows in td_rows.items():
+    if rows:
+        out["assets"][ticker]["prices"]=rows
+        print("Twelve Data:",ticker,rows[-1]["date"])
 os.makedirs("data",exist_ok=True)
 with open("data/market-data.json","w",encoding="utf-8") as f: json.dump(out,f,separators=(",",":"))
 print("Updated",sum(len(v["prices"]) for v in out["assets"].values()),"daily price observations")
