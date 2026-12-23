@@ -2,7 +2,7 @@ import json, datetime, urllib.request, urllib.parse, os, time
 
 START = int(datetime.datetime(2025, 6, 20, tzinfo=datetime.timezone.utc).timestamp())
 END = int((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)).timestamp())
-SYMBOLS = {"VUAA":"VUAA.DE","AAPL":"AAPL","NVDA":"NVDA","TSLA":"TSLA","MSFT":"MSFT","AMZN":"AMZN","GOOGL":"GOOGL","META":"META","AVGO":"AVGO","AMD":"AMD","NFLX":"NFLX","ORCL":"ORCL","COST":"COST","WMT":"WMT","JPM":"JPM","V":"V","MA":"MA","LLY":"LLY","NVO":"NVO","CRM":"CRM","ADBE":"ADBE","INTC":"INTC","QCOM":"QCOM","DIS":"DIS","UBER":"UBER","SPOT":"SPOT","KO":"KO","PEP":"PEP","BABA":"BABA","SONY":"SONY","SAP":"SAP.DE"}
+SYMBOLS = {"VUAA":"VUA1.DE","AAPL":"AAPL","NVDA":"NVDA","TSLA":"TSLA","MSFT":"MSFT","AMZN":"AMZN","GOOGL":"GOOGL","META":"META","AVGO":"AVGO","AMD":"AMD","NFLX":"NFLX","ORCL":"ORCL","COST":"COST","WMT":"WMT","JPM":"JPM","V":"V","MA":"MA","LLY":"LLY","NVO":"NVO","CRM":"CRM","ADBE":"ADBE","INTC":"INTC","QCOM":"QCOM","DIS":"DIS","UBER":"UBER","SPOT":"SPOT","KO":"KO","PEP":"PEP","BABA":"BABA","SONY":"SONY","SAP":"SAP.DE"}
 
 def get_json(url):
     req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0"})
@@ -11,7 +11,7 @@ def get_json(url):
 
 out={"updatedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"currency":"EUR","assets":{},"fx":{}}
 for ticker,symbol in SYMBOLS.items():
-    url=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={START}&period2={END}&interval=1d&events=div%2Csplits"
+    url=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={START}&period2={END}&interval=1d&events=div%2Csplits&includeAdjustedClose=true&_={time.time_ns()}"
     raw=get_json(url)["chart"]["result"][0]
     q=raw["indicators"]["quote"][0]
     adj=raw["indicators"].get("adjclose",[{}])[0].get("adjclose",[])
