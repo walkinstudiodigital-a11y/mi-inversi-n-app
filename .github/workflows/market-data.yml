@@ -1,5 +1,9 @@
 name: Update historical market data
 on:
+  push:
+    paths:
+      - "scripts/update_market_data.py"
+      - ".github/workflows/market-data.yml"
   workflow_dispatch:
   schedule:
     - cron: "15 22 * * 1-5"
