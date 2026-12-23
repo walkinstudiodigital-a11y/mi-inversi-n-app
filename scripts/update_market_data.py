@@ -96,7 +96,9 @@ for ticker,symbol in SYMBOLS.items():
                     mh_rows.append({"date":stamp[:10],"close":float(close),"adjClose":float(close)})
             if mh_rows:
                 merged={x["date"]:x for x in rows}
-                merged.update({x["date"]:x for x in mh_rows})
+                for item in mh_rows:
+                    previous=merged.get(item["date"],{})
+                    merged[item["date"]]={"date":item["date"],"close":item["close"],"adjClose":previous.get("adjClose",item["close"])}
                 rows=[merged[d] for d in sorted(merged)]
                 print("Market History consolidated close:",ticker,mh_rows[-1]["date"])
             else:
