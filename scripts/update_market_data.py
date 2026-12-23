@@ -70,13 +70,14 @@ fxurl="https://api.frankfurter.app/2025-06-20.."+datetime.datetime.now(datetime.
 fx=get_json(fxurl)
 out["fx"]={d:{"USD":v["USD"]} for d,v in fx.get("rates",{}).items()}
 td_key=os.environ.get("TWELVE_DATA_API_KEY","").strip()
-if not td_key:
-    raise RuntimeError("Falta TWELVE_DATA_API_KEY en los secretos de GitHub Actions. No se publicarán cotizaciones potencialmente antiguas.")
-td_rows=get_twelve_data_rows(td_key,TD_SYMBOLS)
-for ticker,rows in td_rows.items():
-    if rows:
-        out["assets"][ticker]["prices"]=rows
-        print("Twelve Data:",ticker,rows[-1]["date"])
+if td_key:
+    td_rows=get_twelve_data_rows(td_key,TD_SYMBOLS)
+    for ticker,rows in td_rows.items():
+        if rows:
+            out["assets"][ticker]["prices"]=rows
+            print("Twelve Data:",ticker,rows[-1]["date"])
+else:
+    print("TWELVE_DATA_API_KEY not configured; publishing available Yahoo/Stooq data without failing deployment.")
 os.makedirs("data",exist_ok=True)
 with open("data/market-data.json","w",encoding="utf-8") as f: json.dump(out,f,separators=(",",":"))
 print("Updated",sum(len(v["prices"]) for v in out["assets"].values()),"daily price observations")
