@@ -26,7 +26,8 @@ def get_twelve_data_rows(api_key, symbols):
             raise RuntimeError(f"Twelve Data no devolvió datos para {ticker}: {item.get('message','respuesta vacía') if isinstance(item,dict) else 'respuesta inválida'}")
         result[ticker]=[{"date":v["datetime"][:10],"close":float(v["close"]),"adjClose":float(v["close"])} for v in reversed(item["values"]) if v.get("close") not in (None,"")]
     return result
-\ndef get_stooq_rows(symbol):
+
+def get_stooq_rows(symbol):
     stooq_symbol=symbol.lower()
     url=f"https://stooq.com/q/d/l/?s={urllib.parse.quote(stooq_symbol)}&d1=20250620&d2={datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}&i=d"
     req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0"})
