@@ -47,8 +47,23 @@ def get_stooq_rows(symbol):
 
 out={"updatedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"currency":"EUR","assets":{},"fx":{}}
 for ticker,symbol in SYMBOLS.items():
-    url=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={START}&period2={END}&interval=1d&events=div%2Csplits&includeAdjustedClose=true&_={time.time_ns()}"
-    raw=get_json(url)["chart"]["result"][0]
+    query=f"/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={START}&period2={END}&interval=1d&events=div%2Csplits&includeAdjustedClose=true&_={time.time_ns()}"
+    raw=None
+    errors=[]
+    # Try both public Yahoo chart hosts and keep the freshest daily response.
+    for host in ("query2.finance.yahoo.com","query1.finance.yahoo.com"):
+        try:
+            payload=get_json("https://"+host+query)
+            results=(payload.get("chart") or {}).get("result") or []
+            if results:
+                candidate=results[0]
+                candidate_dates=candidate.get("timestamp") or []
+                if raw is None or (candidate_dates and candidate_dates[-1] > (raw.get("timestamp") or [0])[-1]):
+                    raw=candidate
+        except Exception as e:
+            errors.append(f"{host}: {e}")
+    if raw is None:
+        raise RuntimeError(f"No se pudo descargar {ticker}: {'; '.join(errors)}")
     q=raw["indicators"]["quote"][0]
     adj=raw["indicators"].get("adjclose",[{}])[0].get("adjclose",[])
     rows=[]
