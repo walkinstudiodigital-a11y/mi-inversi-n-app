@@ -2,7 +2,7 @@ import json, datetime, urllib.request, urllib.parse, os, time
 
 START = int(datetime.datetime(2025, 6, 20, tzinfo=datetime.timezone.utc).timestamp())
 END = int((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)).timestamp())
-SYMBOLS = {"VUAA":"VUA1.DE","AAPL":"AAPL","NVDA":"NVDA","TSLA":"TSLA","MSFT":"MSFT","AMZN":"AMZN","GOOGL":"GOOGL","META":"META","AVGO":"AVGO","AMD":"AMD","NFLX":"NFLX","ORCL":"ORCL","COST":"COST","WMT":"WMT","JPM":"JPM","V":"V","MA":"MA","LLY":"LLY","NVO":"NVO","CRM":"CRM","ADBE":"ADBE","INTC":"INTC","QCOM":"QCOM","DIS":"DIS","UBER":"UBER","SPOT":"SPOT","KO":"KO","PEP":"PEP","BABA":"BABA","SONY":"SONY","SAP":"SAP.DE"}
+SYMBOLS = {"VUAA":"VUAA.DE","AAPL":"AAPL","NVDA":"NVDA","TSLA":"TSLA","MSFT":"MSFT","AMZN":"AMZN","GOOGL":"GOOGL","META":"META","AVGO":"AVGO","AMD":"AMD","NFLX":"NFLX","ORCL":"ORCL","COST":"COST","WMT":"WMT","JPM":"JPM","V":"V","MA":"MA","LLY":"LLY","NVO":"NVO","CRM":"CRM","ADBE":"ADBE","INTC":"INTC","QCOM":"QCOM","DIS":"DIS","UBER":"UBER","SPOT":"SPOT","KO":"KO","PEP":"PEP","BABA":"BABA","SONY":"SONY","SAP":"SAP.DE"}
 
 def get_json(url):
     req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0"})
