@@ -47,32 +47,6 @@ def get_stooq_rows(symbol):
 
 out={"updatedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"currency":"EUR","assets":{},"fx":{}}
 for ticker,symbol in SYMBOLS.items():
-    # US equities: consolidated daily bars from Market History, no API key.
-    # Free preview is limited to one ticker request per IP every 30 seconds.
-    if ticker not in ("VUAA","SAP"):
-        mh_url=f"https://getmarkethistory.com/api/v1/bars/stocks/us/{urllib.parse.quote(ticker)}/1d?format=jsonl"
-        req=urllib.request.Request(mh_url,headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0","Accept":"application/x-ndjson"})
-        try:
-            with urllib.request.urlopen(req,timeout=40) as response:
-                lines=response.read().decode("utf-8").strip().splitlines()
-            mh_rows=[]
-            for line in lines:
-                if not line.strip(): continue
-                bar=json.loads(line)
-                stamp=bar.get("timestamp")
-                close=bar.get("close")
-                if stamp and close is not None:
-                    mh_rows.append({"date":stamp[:10],"close":float(close),"adjClose":float(close)})
-            if mh_rows:
-                rows=sorted({x["date"]:x for x in mh_rows}.values(),key=lambda x:x["date"])
-                out["assets"][ticker]={"symbol":symbol,"currency":"USD","prices":rows,"dividends":[],"splits":[]}
-                print("Market History consolidated close:",ticker,rows[-1]["date"])
-                time.sleep(30.5)
-                continue
-            print("Market History returned no bars for",ticker,"; trying Yahoo fallback")
-        except Exception as e:
-            print("Market History unavailable for",ticker,":",e,"; trying Yahoo fallback")
-        time.sleep(30.5)
     query=f"/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={START}&period2={END}&interval=1d&events=div%2Csplits&includeAdjustedClose=true&_={time.time_ns()}"
     raw=None
     errors=[]
@@ -104,6 +78,32 @@ for ticker,symbol in SYMBOLS.items():
         merged.update({x["date"]:x for x in stooq_rows})
         rows=[merged[d] for d in sorted(merged)]
         print("Used newer Stooq close for",ticker,rows[-1]["date"])
+    if ticker not in ("VUAA","SAP"):
+        # Merge Market History's consolidated close into the full Yahoo history.
+        # The free preview has a 30-second per-IP limit and returns the newest 100 days.
+        mh_url=f"https://getmarkethistory.com/api/v1/bars/stocks/us/{urllib.parse.quote(ticker)}/1d?format=jsonl"
+        req=urllib.request.Request(mh_url,headers={"User-Agent":"Mozilla/5.0 MiInversion/1.0","Accept":"application/x-ndjson"})
+        try:
+            with urllib.request.urlopen(req,timeout=40) as response:
+                lines=response.read().decode("utf-8").strip().splitlines()
+            mh_rows=[]
+            for line in lines:
+                if not line.strip(): continue
+                bar=json.loads(line)
+                stamp=bar.get("timestamp")
+                close=bar.get("close")
+                if stamp and close is not None:
+                    mh_rows.append({"date":stamp[:10],"close":float(close),"adjClose":float(close)})
+            if mh_rows:
+                merged={x["date"]:x for x in rows}
+                merged.update({x["date"]:x for x in mh_rows})
+                rows=[merged[d] for d in sorted(merged)]
+                print("Market History consolidated close:",ticker,mh_rows[-1]["date"])
+            else:
+                print("Market History returned no bars for",ticker)
+        except Exception as e:
+            print("Market History unavailable for",ticker,":",e)
+        time.sleep(30.5)
     out["assets"][ticker]={"symbol":symbol,"currency":"EUR" if ticker in ("VUAA","SAP") else "USD","prices":rows,
       "dividends":[{"date":datetime.datetime.fromtimestamp(int(k),datetime.timezone.utc).date().isoformat(),"amount":v["amount"]} for k,v in events.get("dividends",{}).items()],
       "splits":[{"date":datetime.datetime.fromtimestamp(int(k),datetime.timezone.utc).date().isoformat(),"numerator":v["numerator"],"denominator":v["denominator"]} for k,v in events.get("splits",{}).items()]}
